@@ -411,9 +411,17 @@ router.post("/plan/notify", rateLimit, async (req, res) => {
       year: Number(year),
       month: Number(month),
     }).lean();
-    // Conta SOLO le note visibili al cliente (mai le interne).
+    // Conta SOLO le note che il cliente ha lasciato e che aspettano ancora
+    // l'agenzia: la stessa regola della sua pagina ("Hai lasciato N note").
+    // Non contano le note interne, quelle scritte dall'agenzia (la nota che
+    // accompagna il piano, le richieste al cliente) e quelle già risolte nei
+    // giri precedenti: altrimenti la mail promette note che non ci sono.
     const count = posts.reduce(
-      (n, p) => n + (p.clientNotes || []).filter((x) => !x.internal).length,
+      (n, p) =>
+        n +
+        (p.clientNotes || []).filter(
+          (x) => !x.internal && !x.fromAgency && !x.resolved
+        ).length,
       0
     );
     if (!count)
